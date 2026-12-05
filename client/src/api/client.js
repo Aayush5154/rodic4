@@ -31,14 +31,17 @@ async function request(path, { method = 'GET', body, signal, timeout = 0 } = {})
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
+  // Only create a timeout signal when the caller asks for one. Passing
+  // AbortSignal.timeout(0) would abort every request on the next tick.
+  const abortSignal = signal ?? (timeout > 0 ? AbortSignal.timeout(timeout) : undefined);
+
   let response;
   try {
     response = await fetch(apiUrl(path), {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-      signal: signal ?? AbortSignal.timeout(timeout),
+      signal: abortSignal,
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
